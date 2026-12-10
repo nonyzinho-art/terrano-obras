@@ -12,6 +12,7 @@ export type Quote = {
   budget_id: string | null;
   source_filename: string;
   created_at: string;
+  created_by?: string;
 };
 export type QuoteItem = {
   id: string;

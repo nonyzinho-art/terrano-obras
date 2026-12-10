@@ -1,8 +1,8 @@
 import { AddQuoteSupplierDialog } from "@/components/app/AddQuoteSupplierDialog";
 import { QuoteProjectsPanel } from "@/components/app/QuoteProjectsPanel";
-import { Copy, Mail, MessageCircle } from "lucide-react";
+import { Copy, Mail, MessageCircle, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/app/AppShell";
@@ -42,6 +42,7 @@ export const Route = createFileRoute("/cotacoes/$id")({
 function QuoteDetail() {
   const { id } = Route.useParams();
   const { profile, canWriteWork } = useAccess();
+  const navigate = useNavigate();
   const query = useQuery({
     queryKey: ["quote", id, profile?.user_id],
     queryFn: () => loadQuote(id),
@@ -62,6 +63,14 @@ function QuoteDetail() {
     setBusy(true);
     setError("");
     try {
+      if (confirm.action === "excluir") {
+        const { error } = await getSupabase().rpc("delete_quote", { p_quote: id });
+        if (error) throw error;
+        toast.success("Cotação excluída.");
+        setConfirm(null);
+        void navigate({ to: "/cotacoes" });
+        return;
+      }
       const { error } = await getSupabase().rpc("quote_action", {
         p_quote: id,
         p_action: confirm.action,
@@ -86,6 +95,12 @@ function QuoteDetail() {
   const writable = canWriteWork(q.work_id);
   const closed = q.status === "aprovada" || q.status === "cancelada";
   const selected = proposals.find((p) => p.id === q.selected_proposal);
+  const canDelete =
+    writable &&
+    q.status !== "aprovada" &&
+    !q.budget_id &&
+    (q.created_by === profile?.user_id ||
+      ["administrador", "diretor", "coordenador_obras"].includes(profile?.role ?? ""));
   const ask = (action: string, message: string, target?: string, role?: string) =>
     setConfirm({ action, message, target, role });
   const totalFor = (p: Proposal, itemId: string) => {
@@ -126,13 +141,31 @@ function QuoteDetail() {
         title={q.name}
         description={`${quoteStatus[q.status]} · Prazo: ${fmtDate(q.deadline)} · ${items.length} itens`}
         actions={
-          <Button
-            variant="outline"
-            disabled={busy || query.isFetching}
-            onClick={() => void query.refetch()}
-          >
-            Atualizar propostas
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              disabled={busy || query.isFetching}
+              onClick={() => void query.refetch()}
+            >
+              Atualizar propostas
+            </Button>
+            {canDelete && (
+              <Button
+                variant="outline"
+                className="border-danger/40 text-danger hover:bg-danger-soft hover:text-danger"
+                disabled={busy}
+                onClick={() =>
+                  ask(
+                    "excluir",
+                    `Excluir definitivamente a cotação "${q.name}"? Convites, propostas e preços dos fornecedores serão apagados e não será possível desfazer. Os projetos anexados continuam nos documentos da obra.`,
+                  )
+                }
+              >
+                <Trash2 className="size-4" />
+                Excluir cotação
+              </Button>
+            )}
+          </div>
         }
       />
       {q.notes && (
@@ -516,7 +549,9 @@ function QuoteDetail() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Confirmar alteração</DialogTitle>
+            <DialogTitle>
+              {confirm?.action === "excluir" ? "Excluir cotação" : "Confirmar alteração"}
+            </DialogTitle>
             <DialogDescription>{confirm?.message}</DialogDescription>
           </DialogHeader>
           {error && (
@@ -528,8 +563,16 @@ function QuoteDetail() {
             <Button variant="outline" disabled={busy} onClick={() => setConfirm(null)}>
               Voltar
             </Button>
-            <Button disabled={busy} onClick={() => void action()}>
-              {busy ? "Salvando…" : "Confirmar"}
+            <Button
+              disabled={busy}
+              variant={confirm?.action === "excluir" ? "destructive" : "default"}
+              onClick={() => void action()}
+            >
+              {busy
+                ? "Salvando…"
+                : confirm?.action === "excluir"
+                  ? "Excluir definitivamente"
+                  : "Confirmar"}
             </Button>
           </div>
         </DialogContent>
