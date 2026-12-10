@@ -4,6 +4,14 @@ import type { DailyReport, DailyReportItem, Photo } from "./types";
 import { approvedQuantities } from "./measurement-progress";
 import type { BudgetMeasurement, BudgetMeasurementItem } from "./types";
 
+/** Nome para exibição: e-mails viram o nome antes do @ (samilla@... → Samilla). */
+export const personName = (value: string) => {
+  const v = value.trim();
+  if (!v.includes("@")) return v || "Alguém";
+  const local = v.split("@")[0]!.replace(/[._-]+/g, " ");
+  return local.replace(/(^|\s)(\p{L})/gu, (_, space: string, c: string) => space + c.toUpperCase());
+};
+
 async function rows(table: string) {
   const all: Record<string, unknown>[] = [];
   for (let offset = 0; ; offset += 1000) {
@@ -74,7 +82,7 @@ export async function loadCloudData() {
       .map((r) => ({
         id: r["id"],
         work_id: r["work_id"],
-        text: `${r["responsible_user"]} registrou um diário`,
+        text: `${personName(String(r["responsible_user"] ?? ""))} registrou um diário`,
         at: r["created_at"],
         kind: "diario",
       }))

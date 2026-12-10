@@ -1,6 +1,7 @@
 // Data access layer. Holds the snapshot loaded from Supabase after login
 // (see cloud-data.ts) and derives the indicators shown on each page.
 import { useSyncExternalStore } from "react";
+import { fmtPct } from "./format";
 import { measurementProgress, approvedQuantities } from "./measurement-progress";
 import { budgetAlerts } from "./budget-alerts";
 import { earnedValue } from "./earned-value";
@@ -147,9 +148,11 @@ export function getWorkProgressDisplay(work: import("./types").Work) {
     actual: p.unreconciled
       ? "Revisão a conferir"
       : p.hasValue
-        ? `${work.actual_progress}%`
+        ? fmtPct(work.actual_progress, Number.isInteger(work.actual_progress) ? 0 : 1)
         : "Sem base de valor",
-    planned: p.hasPlan ? `${work.planned_progress}%` : "Não informado",
+    planned: p.hasPlan
+      ? fmtPct(work.planned_progress, Number.isInteger(work.planned_progress) ? 0 : 1)
+      : "Não informado",
     actualKnown: p.hasValue && !p.unreconciled,
     comparable: p.comparable,
     coverage: p.unreconciled

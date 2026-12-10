@@ -352,8 +352,8 @@ function WorkBudgets({ workId }: { workId: string }) {
                   <div className="min-w-0">
                     <div className="truncate font-medium">{budget.name}</div>
                     <div className="text-xs text-muted-foreground">
-                      {summary.itemCount} itens · revisão {budget.revision ?? 1} · atualizado em{" "}
-                      {fmtDate(budget.updated_at)}
+                      {summary.itemCount} {summary.itemCount === 1 ? "item" : "itens"} · revisão{" "}
+                      {budget.revision ?? 1} · atualizado em {fmtDate(budget.updated_at)}
                       {summary.pendingCount > 0 && (
                         <span className="text-warning-foreground">
                           {" "}
