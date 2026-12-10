@@ -45,3 +45,24 @@ describe("importação de orçamento", () => {
     expect(p.total).toBe(6);
   });
 });
+
+it("lê o nome do grupo na coluna CÓDIGO quando a DESCRIÇÃO está vazia (proposta de fornecedor)", () => {
+  const rows = [
+    [],
+    ["ITEM", "CÓDIGO", "DESCRIÇÃO", "UNID.", "QUANT.", "PREÇO UNIT. (R$)", "PREÇO TOTAL (R$)"],
+    ["1", "ITENS DE RATEIO", null, null, null, null, 0],
+    ["1.1", "ADMINISTRAÇÃO", null, null, null, null, 0],
+    ["1.1.1", 90779, "ENGENHEIRO CIVIL DE OBRA SENIOR", "h", 160, null, null],
+    ["2", "OBRA LINEAR - BACIA", null, null, null, null, 0],
+    ["2.1", "BACIA", null, null, null, null, 0],
+    ["2.1.1", 4813, "PLACA DE OBRA", "m²", 8.8, null, null],
+  ];
+  const { items, errors } = parseBudgetRows(rows, { quotation: true });
+  expect(errors).toEqual([]);
+  expect(items.map((i) => i.code)).toEqual(["1.1.1", "2.1.1"]);
+  expect(items[0]!.hierarchy).toEqual([
+    { code: "1", name: "ITENS DE RATEIO" },
+    { code: "1.1", name: "ADMINISTRAÇÃO" },
+  ]);
+  expect(items[1]!.group).toBe("OBRA LINEAR - BACIA / BACIA");
+});

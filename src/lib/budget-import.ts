@@ -123,8 +123,15 @@ export function parseBudgetRows(
         clean(r[columns.quantity!]) === "" &&
         clean(r[columns.unitPrice!]) === "")
     ) {
-      groups.set(code, description);
-      currentGroup = description;
+      // Algumas planilhas põem o nome do grupo na coluna CÓDIGO e deixam a DESCRIÇÃO vazia.
+      const label =
+        description ||
+        r
+          .map((v, j) => (j === columns.code ? "" : clean(v)))
+          .find((v) => v && !/^[\d.,\s-]+$/.test(v)) ||
+        "";
+      groups.set(code, label);
+      currentGroup = label;
       continue;
     }
     if (!code || !description || !unit) {
