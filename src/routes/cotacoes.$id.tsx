@@ -68,6 +68,7 @@ function QuoteDetail() {
         if (error) throw error;
         toast.success("Cotação excluída.");
         setConfirm(null);
+        if (generatedBudget) replaceData(await loadCloudData());
         void navigate({ to: "/cotacoes" });
         return;
       }
@@ -95,12 +96,12 @@ function QuoteDetail() {
   const writable = canWriteWork(q.work_id);
   const closed = q.status === "aprovada" || q.status === "cancelada";
   const selected = proposals.find((p) => p.id === q.selected_proposal);
+  const coordination = ["administrador", "diretor", "coordenador_obras"].includes(
+    profile?.role ?? "",
+  );
+  const generatedBudget = q.status === "aprovada" || !!q.budget_id;
   const canDelete =
-    writable &&
-    q.status !== "aprovada" &&
-    !q.budget_id &&
-    (q.created_by === profile?.user_id ||
-      ["administrador", "diretor", "coordenador_obras"].includes(profile?.role ?? ""));
+    writable && (coordination || (!generatedBudget && q.created_by === profile?.user_id));
   const ask = (action: string, message: string, target?: string, role?: string) =>
     setConfirm({ action, message, target, role });
   const totalFor = (p: Proposal, itemId: string) => {
@@ -157,7 +158,7 @@ function QuoteDetail() {
                 onClick={() =>
                   ask(
                     "excluir",
-                    `Excluir definitivamente a cotação "${q.name}"? Convites, propostas e preços dos fornecedores serão apagados e não será possível desfazer. Os projetos anexados continuam nos documentos da obra.`,
+                    `Excluir definitivamente a cotação "${q.name}"? Convites, propostas e preços dos fornecedores serão apagados e não será possível desfazer.${generatedBudget ? " O orçamento gerado por esta cotação também será excluído, com as medições dele; diários e fotos continuam na obra." : ""} Os projetos anexados continuam nos documentos da obra.`,
                   )
                 }
               >

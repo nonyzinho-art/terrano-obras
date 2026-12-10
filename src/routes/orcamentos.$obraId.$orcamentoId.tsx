@@ -26,6 +26,7 @@ import {
   getEarnedValue,
 } from "@/lib/repository";
 import { EarnedValuePanel } from "@/components/app/EarnedValuePanel";
+import { DeleteBudgetButton } from "@/components/app/DeleteBudgetButton";
 import { fmtBRL, fmtNum, fmtDate } from "@/lib/format";
 import { filterBudgetItems } from "@/lib/budget-filter";
 import type { BudgetStatus } from "@/lib/types";
@@ -105,7 +106,12 @@ function BudgetDetail() {
       <PageHeader
         eyebrow={work.name}
         title={budget.name}
-        actions={<BudgetStatusBadge status={budget.status} />}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <BudgetStatusBadge status={budget.status} />
+            <DeleteBudgetButton budget={budget} />
+          </div>
+        }
       />
       <Panel className="mb-5">
         <dl className="grid grid-cols-2 gap-5 lg:grid-cols-4">
